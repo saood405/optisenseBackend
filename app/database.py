@@ -6,6 +6,9 @@ from app.config import settings
 
 def _normalize_database_url(raw_url: str) -> tuple[str, str]:
     url = raw_url.strip()
+    if url.lower().startswith("psql "):
+        url = url[5:].strip()
+    url = url.strip('"').strip("'").strip()
     if not url:
         return "sqlite:///./local_survey.db", "sqlite_fallback"
 

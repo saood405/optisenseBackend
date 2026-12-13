@@ -58,10 +58,19 @@ def _seed_age_groups() -> None:
         db.close()
 
 
+_startup_db_error: str | None = None
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    Base.metadata.create_all(bind=engine)
-    _seed_age_groups()
+    global _startup_db_error
+    try:
+        Base.metadata.create_all(bind=engine)
+        _seed_age_groups()
+        _startup_db_error = None
+    except Exception as exc:
+        _startup_db_error = str(exc)
+        print(f"[STARTUP DB ERROR] {exc}", flush=True)
     yield
 
 
@@ -91,6 +100,7 @@ def health_check():
     return {
         "status": "ok",
         "database_backend": DATABASE_BACKEND,
+        "database_error": _startup_db_error,
         "gemini_configured": bool(settings.gemini_api_key.strip()),
         "gemini_model": settings.gemini_model,
     }

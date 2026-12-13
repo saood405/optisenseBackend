@@ -102,7 +102,7 @@ Return ONLY a JSON array of objects with keys:
         ]
 
     response = client.models.generate_content(
-        model=settings.gemini_model.strip() or "gemini-2.5-flash",
+        model=settings.gemini_model.strip() or "gemini-3.5-flash-lite",
         contents=contents,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",

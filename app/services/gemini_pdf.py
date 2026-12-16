@@ -1,5 +1,6 @@
 import io
 import json
+import time
 from typing import Any
 
 from google import genai
@@ -101,14 +102,29 @@ Return ONLY a JSON array of objects with keys:
             prompt,
         ]
 
-    response = client.models.generate_content(
-        model=settings.gemini_model.strip() or "gemini-3.5-flash-lite",
-        contents=contents,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.1,
-        ),
-    )
+    model_name = settings.gemini_model.strip() or "gemini-3.5-flash-lite"
+    response = None
+    last_exc: Exception | None = None
+    for attempt in range(3):
+        try:
+            response = client.models.generate_content(
+                model=model_name,
+                contents=contents,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    temperature=0.1,
+                ),
+            )
+            break
+        except Exception as exc:
+            last_exc = exc
+            msg = str(exc)
+            if attempt < 2 and ("503" in msg or "UNAVAILABLE" in msg or "429" in msg):
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            raise
+    if response is None and last_exc is not None:
+        raise last_exc
 
     raw_text = (response.text or "").strip()
     if not raw_text:
